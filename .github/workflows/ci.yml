@@ -30,6 +30,11 @@ jobs:
         run: node scripts/smoke.mjs dist/pr-alerts-mcp.mjs
       - name: Installer script parses
         run: node --check skills/pr-alerts/scripts/install-pr-alerts.mjs
+      - name: server.json valid for the MCP Registry
+        run: node scripts/check-server-json.mjs
+      - name: npm package contents
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 22
+        run: npm pack --dry-run
 
   audit:
     runs-on: ubuntu-latest

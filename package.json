@@ -2,6 +2,7 @@
   "name": "pr-alerts-mcp",
   "version": "0.1.0",
   "description": "MCP server for Cursor: turns a GitHub PR into an ordered frontend API flow, a DB call inventory, and Coralogix / Metabase alert queries.",
+  "mcpName": "io.github.bajpayeeritik/pr-alerts-mcp",
   "type": "module",
   "repository": {
     "type": "git",
@@ -15,7 +16,10 @@
   "main": "dist/pr-alerts-mcp.mjs",
   "files": [
     "dist/pr-alerts-mcp.mjs",
+    "skills/",
     "README.md",
+    "SECURITY.md",
+    "LICENSE",
     "pr-alerts.config.example.json"
   ],
   "scripts": {
@@ -26,6 +30,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "inspect": "npx @modelcontextprotocol/inspector node dist/pr-alerts-mcp.mjs",
     "bundle": "node scripts/bundle.mjs",
+    "prepack": "npm run bundle",
     "install-link": "node scripts/install-link.mjs",
     "start:http": "node dist/pr-alerts-mcp.mjs --http"
   },
@@ -34,6 +39,7 @@
   },
   "keywords": [
     "mcp",
+    "mcp-server",
     "cursor",
     "github",
     "pull-request",
@@ -43,16 +49,17 @@
     "observability"
   ],
   "license": "MIT",
-  "dependencies": {
+  "//": "No runtime dependencies on purpose: dist/pr-alerts-mcp.mjs is a self-contained bundle (see scripts/bundle.mjs).",
+  "devDependencies": {
     "@babel/parser": "^7.29.19",
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "zod": "^4.6.7"
-  },
-  "devDependencies": {
     "@types/node": "^22.20.8",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
     "esbuild": "^0.28.2",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
   }
 }

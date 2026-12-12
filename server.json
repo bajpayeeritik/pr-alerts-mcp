@@ -1,0 +1,43 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.bajpayeeritik/pr-alerts-mcp",
+  "description": "GitHub PR → ordered frontend API flow, DB calls, and Coralogix + Metabase alert plans",
+  "repository": {
+    "url": "https://github.com/bajpayeeritik/pr-alerts-mcp",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "pr-alerts-mcp",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "GITHUB_TOKEN",
+          "description": "GitHub token with read access to Contents and Pull requests (optional if the gh CLI is logged in)",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": true
+        },
+        {
+          "name": "GITHUB_API_URL",
+          "description": "GitHub Enterprise API base, e.g. https://ghe.example.com/api/v3 (optional)",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "name": "PR_ALERTS_CONFIG",
+          "description": "Path to a team pr-alerts.config.json (optional)",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        }
+      ]
+    }
+  ]
+}

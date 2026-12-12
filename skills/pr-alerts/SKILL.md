@@ -18,19 +18,27 @@ This skill drives three MCP servers:
 Look at the tools you have before anything else.
 
 ### pr-alerts missing
-1. Tell the user it needs to be installed, and that it runs locally on their machine (Node 20+, no server).
-2. Run the bundled installer in **preview** mode and show the user its output:
+Tell the user it needs to be installed, and that it runs locally on their machine (Node 20+, no server). There are two ways; ask which they prefer, defaulting to **A** unless their network blocks the npm registry.
+
+**A. npm (simplest).** Propose this `mcp.json` entry (global `~/.cursor/mcp.json` or project `.cursor/mcp.json`), and write it only after they approve:
+```json
+{ "mcpServers": { "pr-alerts": { "command": "npx", "args": ["-y", "pr-alerts-mcp"], "env": { "GITHUB_TOKEN": "${env:GITHUB_TOKEN}" } } } }
+```
+The package is published by GitHub Actions with npm provenance and has no dependencies. Keep any servers already in the file.
+
+**B. Verified release file (no npm registry access needed):**
+1. Run the bundled installer in **preview** mode and show the user its output:
    ```
    node <this-skill-folder>/scripts/install-pr-alerts.mjs
    ```
    It downloads the latest release from GitHub, checks the file against the release's `SHA256SUMS`, and prints the `mcp.json` change it would make. It writes nothing.
-3. Only after the user approves, run it again with `--apply` (add `--scope project --workspace <folder>` for a project-only install). It saves the server to `~/.cursor/pr-alerts/`, backs up `mcp.json`, and adds a `"pr-alerts"` entry.
-4. If the `gh` CLI is available, also verify where the file came from:
+2. Only after the user approves, run it again with `--apply` (add `--scope project --workspace <folder>` for a project-only install). It saves the server to `~/.cursor/pr-alerts/`, backs up `mcp.json`, and adds a `"pr-alerts"` entry.
+3. If the `gh` CLI is available, also verify where the file came from:
    ```
    gh attestation verify ~/.cursor/pr-alerts/pr-alerts-mcp.mjs --repo bajpayeeritik/pr-alerts-mcp
    ```
    This proves the file was built by the project's GitHub Actions from a public commit. If verification fails, stop and tell the user. Do not use the file.
-5. Ask the user to reload Cursor (or toggle the server on in **Cursor Settings → MCP**). Then continue.
+After either option, ask the user to reload Cursor (or toggle the server on in **Cursor Settings → MCP**). Then continue.
 
 ### Coralogix or Metabase missing
 - If pr-alerts is loaded, call **`check_prerequisites`**. If something is missing, ask the user for their **Coralogix domain** (one of `us1|us2|us3|eu1|eu2|ap1|ap2|ap3.coralogix.com`, `gov1.coralogixgov.us`) and their **Metabase URL**. Then call **`setup_observability_mcps`** with `apply: false`, show the preview, and call it again with `apply: true` only after they approve.

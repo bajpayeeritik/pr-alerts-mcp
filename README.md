@@ -15,9 +15,31 @@ Your Cursor agent ties the three MCP servers together. pr-alerts never creates a
 
 ## Install in Cursor
 
-**Public link:** https://github.com/bajpayeeritik/pr-alerts-mcp. Downloads are on the [Releases](https://github.com/bajpayeeritik/pr-alerts-mcp/releases/latest) page.
+**Public link:** https://github.com/bajpayeeritik/pr-alerts-mcp. It is also published on [npm](https://www.npmjs.com/package/pr-alerts-mcp) and the [official MCP Registry](https://registry.modelcontextprotocol.io/) as `io.github.bajpayeeritik/pr-alerts-mcp`.
 
-Each release has two files plus checksums:
+### Quickest: one entry in `mcp.json` (npm)
+
+Add this to **Cursor Settings → MCP → Add new MCP server** (`~/.cursor/mcp.json`), or commit it as `.cursor/mcp.json` in your repo:
+
+```json
+{
+  "mcpServers": {
+    "pr-alerts": {
+      "command": "npx",
+      "args": ["-y", "pr-alerts-mcp"],
+      "env": { "GITHUB_TOKEN": "${env:GITHUB_TOKEN}" }
+    }
+  }
+}
+```
+
+Cursor starts it on your machine (Node 20+), and nothing is hosted. The npm package has **zero dependencies**: it is one bundled file, published by GitHub Actions with [npm provenance](https://docs.npmjs.com/generating-provenance-statements) (check the "Provenance" badge on its npm page). To pin a version, use `"pr-alerts-mcp@0.1.0"`. Then add the skill (below), so the agent knows the workflow and can set up Coralogix and Metabase.
+
+If your network blocks the npm registry, use the release files instead.
+
+### Release files (no npm needed)
+
+The [Releases](https://github.com/bajpayeeritik/pr-alerts-mcp/releases/latest) page has two files plus checksums:
 
 | File | What it is |
 |---|---|

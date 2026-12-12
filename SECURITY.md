@@ -4,6 +4,7 @@
 
 - **Reads** GitHub pull requests through the GitHub API, using your `GITHUB_TOKEN` or `gh` login. It never writes to GitHub.
 - **Reads** Cursor's `mcp.json` files to check whether the Coralogix and Metabase MCP servers are configured.
+- **Ships as one file**: the npm package and the release asset are the same self-contained bundle with zero dependencies.
 - **Writes** only when you approve it:
   - `setup_observability_mcps` with `apply: true` adds MCP entries to `mcp.json`, backing up the old file and never replacing existing entries.
   - Your review edits are saved under `~/.pr-alerts-mcp/state`.

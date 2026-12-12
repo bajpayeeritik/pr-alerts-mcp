@@ -1,25 +1,52 @@
 name: Release
 
-# Push a tag like v0.1.0 to publish. The release is built here, from the tagged commit, by GitHub-hosted
+# Push a tag like v0.1.0 to publish. Everything is built here, from the tagged commit, on GitHub-hosted
 # runners. Nothing is uploaded from a developer machine.
+#
+#   1. GitHub release:  pr-alerts-mcp.mjs + pr-alerts-skill.zip + SHA256SUMS, with Sigstore build provenance
+#   2. npm:             pr-alerts-mcp (with npm provenance), so Cursor can run `npx -y pr-alerts-mcp`
+#   3. MCP Registry:    io.github.bajpayeeritik/pr-alerts-mcp (server.json), via GitHub OIDC
+#
+# Steps 2-3 need the repo secret NPM_TOKEN (an npm "Automation"/granular token with publish rights).
+# Without it, step 1 still runs and steps 2-3 are skipped with a warning.
 on:
   push:
     tags: ["v*"]
 
 permissions:
-  contents: write # create the release
-  id-token: write # sign the provenance attestation (Sigstore)
+  contents: write # create the GitHub release
+  id-token: write # Sigstore attestation, npm provenance, MCP Registry OIDC login
   attestations: write
+
+env:
+  MCP_PUBLISHER_VERSION: v1.8.1 # pinned, per the registry's guidance
 
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: "Guard - tag, package.json and server.json versions must match"
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME#v}"
+          pkg=$(node -p "require('./package.json').version")
+          srv=$(node -p "require('./server.json').version")
+          srvpkg=$(node -p "require('./server.json').packages[0].version")
+          name=$(node -p "require('./package.json').mcpName")
+          srvname=$(node -p "require('./server.json').name")
+          echo "tag=$tag package.json=$pkg server.json=$srv/$srvpkg"
+          [ "$tag" = "$pkg" ] && [ "$tag" = "$srv" ] && [ "$tag" = "$srvpkg" ] || { echo "::error::Versions differ. Bump package.json and server.json (both version fields) to $tag."; exit 1; }
+          [ "$name" = "$srvname" ] || { echo "::error::package.json mcpName ($name) must equal server.json name ($srvname)."; exit 1; }
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+          registry-url: https://registry.npmjs.org
+
       - run: npm ci
       - run: npm audit --audit-level=high
       - run: npm run typecheck
@@ -46,12 +73,63 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # re-runnable: on a re-run (e.g. after adding NPM_TOKEN) refresh the assets instead of failing
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" out/pr-alerts-mcp.mjs out/pr-alerts-skill.zip out/SHA256SUMS --clobber
+            exit 0
+          fi
           gh release create "$GITHUB_REF_NAME" out/pr-alerts-mcp.mjs out/pr-alerts-skill.zip out/SHA256SUMS \
             --title "pr-alerts $GITHUB_REF_NAME" \
             --notes "Built by GitHub Actions from ${GITHUB_SHA}.
 
+          Install in Cursor: \`npx -y pr-alerts-mcp\` (npm) or download pr-alerts-mcp.mjs below. See the README.
+
           Verify before use:
           - Checksums: compare with SHA256SUMS
-          - Provenance: \`gh attestation verify pr-alerts-mcp.mjs --repo ${GITHUB_REPOSITORY}\`
+          - Provenance: \`gh attestation verify pr-alerts-mcp.mjs --repo ${GITHUB_REPOSITORY}\`"
 
-          Install in Cursor: see README (Install)."
+      # ---- npm + MCP Registry -------------------------------------------------------------------
+      - name: Check npm credentials
+        id: npm
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -n "$NPM_TOKEN" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::NPM_TOKEN secret is not set: skipping npm and MCP Registry publishing. Add it under Settings → Secrets and variables → Actions, then re-run this workflow."
+          fi
+
+      - name: Publish to npm (with provenance)
+        if: steps.npm.outputs.ok == 'true'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          v=$(node -p "require('./package.json').version")
+          if npm view "pr-alerts-mcp@$v" version >/dev/null 2>&1; then echo "pr-alerts-mcp@$v is already on npm; skipping."; exit 0; fi
+          npm publish --provenance --access public
+
+      - name: Install cosign
+        if: steps.npm.outputs.ok == 'true'
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Download and verify mcp-publisher
+        if: steps.npm.outputs.ok == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity-regexp '^https://github\.com/modelcontextprotocol/registry/' \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+
+      - name: Publish to the MCP Registry
+        if: steps.npm.outputs.ok == 'true'
+        run: |
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
