@@ -130,6 +130,19 @@ jobs:
 
       - name: Publish to the MCP Registry
         if: steps.npm.outputs.ok == 'true'
+        shell: bash
         run: |
+          set -euo pipefail
+          v=$(node -p "require('./package.json').version")
+          # The registry verifies the npm package, so wait until npm actually serves this version.
+          # npm "staged publishing" holds new versions until the maintainer approves them on npmjs.com.
+          for i in $(seq 1 20); do
+            if npm view "pr-alerts-mcp@$v" version >/dev/null 2>&1; then break; fi
+            if [ "$i" = 20 ]; then
+              echo "::warning::pr-alerts-mcp@$v is not live on npm yet (staged publishing waits for maintainer approval on npmjs.com). Approve it there, then re-run this job to publish to the MCP Registry."
+              exit 0
+            fi
+            echo "waiting for npm to serve pr-alerts-mcp@$v ($i/20)"; sleep 15
+          done
           ./mcp-publisher login github-oidc
           ./mcp-publisher publish
