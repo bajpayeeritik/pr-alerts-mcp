@@ -121,6 +121,8 @@ async function save() { await $fetch("/api/cart", { method: "PUT" }); }
   it("reads SFC script blocks closed with whitespace (</script >)", () => {
     const v = scanFrontendFile("src/X.vue", `<script setup>\nonMounted(() => fetch("/api/x"))\n</script >`);
     expect(v.calls.map((c) => `${c.method} ${c.path}`)).toEqual(["GET /api/x"]);
+    const w = scanFrontendFile("src/Y.vue", `<script>\nfetch("/api/y")\n</SCRIPT foo="bar">\n<script>\nfetch("/api/z")\n</script>`);
+    expect(w.calls.map((c) => c.path)).toEqual(["/api/y", "/api/z"]);
   });
 
   it("ignores Map.get / URLSearchParams.get style calls", () => {

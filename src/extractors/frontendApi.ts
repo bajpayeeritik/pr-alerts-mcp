@@ -163,7 +163,8 @@ function scriptBlocks(path: string, content: string): Array<{ code: string; line
     const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(content);
     if (m) blocks.push({ code: m[1], lineOffset: 1, lang: "ts" });
   }
-  const re = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+  // closing tag may carry whitespace or junk attributes, as browsers accept: </script >, </script foo>
+  const re = /<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi;
   let m: RegExpExecArray | null;
   while ((m = re.exec(content))) {
     const attrs = m[1];
