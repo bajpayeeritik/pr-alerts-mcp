@@ -70,13 +70,13 @@ Deploy once (below), and everyone adds a URL instead of a file:
   "mcpServers": {
     "pr-alerts": {
       "url": "https://pr-alerts.your-company.internal/mcp",
-      "headers": { "x-api-key": "<team key>", "x-github-token": "${env:GITHUB_TOKEN}" }
+      "headers": { "x-api-key": "${env:PR_ALERTS_API_KEY}", "x-github-token": "${env:GITHUB_TOKEN}" }
     }
   }
 }
 ```
 
-`node scripts/install-link.mjs <url> <key>` prints a one-click "Add to Cursor" link for that.
+`node scripts/install-link.mjs <url>` prints a one-click "Add to Cursor" link for that. It never embeds secrets: users set `PR_ALERTS_API_KEY` and `GITHUB_TOKEN` in their environment.
 
 ---
 

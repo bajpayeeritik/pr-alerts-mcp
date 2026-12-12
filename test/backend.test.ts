@@ -117,6 +117,22 @@ describe("extractDbCalls", () => {
   });
 });
 
+describe("regex safety (CodeQL js/redos regressions)", () => {
+  it("handles hostile GORM-like input in linear time", () => {
+    const hostile = "db." + "Where(a(b)c(d)e".repeat(4000) + "!";
+    const nested = "db." + "W(".repeat(5000) + ")".repeat(4999);
+    const t0 = Date.now();
+    extractDbCalls("internal/repo.go", hostile, false);
+    extractDbCalls("internal/repo.go", nested, false);
+    expect(Date.now() - t0).toBeLessThan(1500);
+  });
+
+  it("still parses normal GORM chains", () => {
+    const calls = extractDbCalls("internal/repo.go", `err := db.Model(&Order{}).Where("status = ?", s).Updates(map[string]any{"status": "x"}).Error`, false);
+    expect(calls.map((c) => `${c.operation} ${c.tables} [${c.columns}]`)).toEqual(["update orders [status]"]);
+  });
+});
+
 describe("parseSql", () => {
   it("handles CTEs, upserts and JPQL entities", () => {
     expect(parseSql("WITH recent AS (SELECT * FROM orders WHERE created_at > now()) SELECT * FROM recent JOIN users u ON u.id = recent.user_id")).toMatchObject({

@@ -9,7 +9,7 @@
 //
 // No dependencies; Node 20+.
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -90,10 +90,20 @@ function parseJsonc(text) {
   return JSON.parse(out.replace(/,\s*([}\]])/g, "$1"));
 }
 
-let config = { mcpServers: {} };
-if (existsSync(mcpFile)) {
+// Read once: the backup and the "unchanged since we read it" check both use this copy (no check-then-use race)
+function readIfExists(path) {
   try {
-    config = parseJsonc(readFileSync(mcpFile, "utf8"));
+    return readFileSync(path, "utf8");
+  } catch (e) {
+    if (e.code === "ENOENT") return null;
+    throw e;
+  }
+}
+const original = readIfExists(mcpFile);
+let config = { mcpServers: {} };
+if (original !== null) {
+  try {
+    config = parseJsonc(original);
   } catch (e) {
     fail(`${mcpFile} is not valid JSON (${e.message}). Fix it first; nothing was changed.`);
   }
@@ -115,12 +125,14 @@ if (!apply) {
 }
 
 mkdirSync(installDir, { recursive: true });
+// Only reached after the SHA-256 above matched the release's SHA256SUMS
 writeFileSync(target, file);
 if (updatesEntry) {
   mkdirSync(join(mcpFile, ".."), { recursive: true });
-  if (existsSync(mcpFile)) {
+  if (readIfExists(mcpFile) !== original) fail(`${mcpFile} changed while installing; it was not modified. Run the installer again.`);
+  if (original !== null) {
     const backup = `${mcpFile}.bak-${new Date().toISOString().replace(/[:.]/g, "-")}`;
-    copyFileSync(mcpFile, backup);
+    writeFileSync(backup, original, { flag: "wx" });
     console.log(`\nBacked up ${mcpFile} -> ${backup}`);
   }
   writeFileSync(mcpFile, JSON.stringify(config, null, 2) + "\n");

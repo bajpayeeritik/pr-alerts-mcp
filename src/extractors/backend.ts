@@ -526,7 +526,9 @@ export function extractDbCalls(path: string, content: string, isMigration: boole
 
   // GORM: db.Model(&Order{}).Where(...).Updates(...) / db.Table("orders")
   if (ext === "go") {
-    scanLine(/\b(?:db|tx|DB|r\.db|s\.db|repo\.db)\s*\.\s*((?:\w+\([^()]*(?:\([^()]*\))?[^()]*\)\s*\.\s*)*)(Find|First|Last|Take|Create|Save|Updates?|UpdateColumns?|Delete|Count|Pluck|Scan)\s*\(\s*(&?\w+(?:\{\})?)?/g, (m, line) => {
+    // chain segments: Method( args with at most one level of nested parens ). Alternation is disjoint and the
+    // repeat is bounded, so this cannot backtrack catastrophically (CodeQL js/redos).
+    scanLine(/\b(?:db|tx|DB|r\.db|s\.db|repo\.db)\s*\.\s*((?:\w+\((?:[^()]|\([^()]*\))*\)\s*\.\s*){0,8})(Find|First|Last|Take|Create|Save|Updates?|UpdateColumns?|Delete|Count|Pluck|Scan)\s*\(\s*(&?\w+(?:\{\})?)?/g, (m, line) => {
       const chain = m[1];
       const table = /Table\(\s*"(\w+)"/.exec(chain)?.[1];
       const model = /Model\(\s*&?(\w+)\{/.exec(chain)?.[1] ?? /&(\w+)\{?/.exec(m[3] ?? "")?.[1];

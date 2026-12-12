@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
@@ -159,6 +159,15 @@ const hasBlocking = (s: DependencyStatus) => s.issues.some((i) => /disabled|plac
 
 // ---- setup -------------------------------------------------------------------------------------------
 
+function readIfExists(path: string): string | null {
+  try {
+    return readFileSync(path, "utf8");
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw e;
+  }
+}
+
 export interface SetupOptions {
   coralogixDomain?: (typeof CORALOGIX_DOMAINS)[number];
   coralogixAuth?: "oauth" | "apiKey";
@@ -210,10 +219,11 @@ export function setupPrereqs(file: string, opts: SetupOptions, apply: boolean, e
   const entries = buildEntries(opts);
   let json: { mcpServers?: Record<string, ServerEntry>; [k: string]: unknown } = {};
   let hadComments = false;
-  if (existsSync(file)) {
-    const text = readFileSync(file, "utf8");
-    json = parseJsonc(text) as typeof json; // throws on invalid JSON: never overwrite a file we can't read
-    hadComments = /(^|[^:"])\/\/|\/\*/.test(text);
+  // Read once; the backup and the "unchanged since we read it" check both use this copy (no check-then-use race)
+  const original = readIfExists(file);
+  if (original !== null) {
+    json = parseJsonc(original) as typeof json; // throws on invalid JSON: never overwrite a file we can't read
+    hadComments = /(^|[^:"])\/\/|\/\*/.test(original);
   }
   json.mcpServers = json.mcpServers ?? {};
   const added: string[] = [];
@@ -237,9 +247,10 @@ export function setupPrereqs(file: string, opts: SetupOptions, apply: boolean, e
   let backup: string | undefined;
   if (apply && added.length) {
     mkdirSync(dirname(file), { recursive: true });
-    if (existsSync(file)) {
+    if (readIfExists(file) !== original) throw new Error(`${file} changed while preparing the update; nothing was written. Run the setup again.`);
+    if (original !== null) {
       backup = `${file}.bak-${new Date().toISOString().replace(/[:.]/g, "-")}`;
-      copyFileSync(file, backup);
+      writeFileSync(backup, original, { flag: "wx" });
     }
     writeFileSync(file, preview + "\n");
     notes.push("Open Cursor Settings → MCP and make sure the new servers are enabled (toggle on, sign in when prompted).");

@@ -120,6 +120,13 @@ describe("setupPrereqs", () => {
     expect(readdirSync(join(p, "..")).some((f) => f.includes(".bak-"))).toBe(false); // new file: no backup needed
   });
 
+  it("backs up from the copy it read and never clobbers an existing backup name", () => {
+    const original = JSON.stringify({ mcpServers: { keep: { url: "https://x/mcp" } } });
+    const { p, paths } = workspace({ project: original });
+    const r = setupPrereqs(p, { metabaseUrl: "https://mb.acme" }, true, checkPrereqs([], paths));
+    expect(readFileSync(r.backup!, "utf8")).toBe(original);
+  });
+
   it("refuses to overwrite a file it cannot parse", () => {
     const { p, paths } = workspace({ project: "{ broken" });
     expect(() => setupPrereqs(p, { metabaseUrl: "https://mb.acme" }, true, checkPrereqs([], paths))).toThrow();

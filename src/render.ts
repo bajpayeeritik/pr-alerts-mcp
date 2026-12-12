@@ -20,7 +20,11 @@ const STATUS_LABEL: Record<ChangeStatus, string> = {
   "user-added": "ADDED BY USER",
 };
 
-const cell = (s: string | undefined) => (s ?? "").replace(/\|/g, "\\|").replace(/\n/g, " ");
+const cell = (s: string | undefined) =>
+  (s ?? "")
+    .replace(/\\/g, "\\\\")
+    .replace(/\|/g, "\\|")
+    .replace(/\r?\n/g, " ");
 
 function where(c: ApiCall): string {
   if (c.callSite) {
