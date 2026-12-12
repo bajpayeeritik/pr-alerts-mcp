@@ -13,7 +13,7 @@
 
 ## Verifying a download
 
-Every release is built by GitHub Actions from a tagged public commit ([release.yml](.github/workflows/release.yml)). Nothing is uploaded from a developer machine. Each release ships:
+Every release is built by GitHub Actions from a tagged public commit ([release.yml](.github/workflows/release.yml)). Nothing is uploaded from a developer machine, and no publish token is stored anywhere: npm trusts the workflow through OIDC (Trusted Publishing), and that trust is limited to *staging* a version. Each npm release goes live only after the maintainer approves it on npmjs.com with 2FA. Each GitHub release ships:
 
 - `SHA256SUMS`: compare it with `Get-FileHash pr-alerts-mcp.mjs -Algorithm SHA256` (PowerShell) or `shasum -a 256 pr-alerts-mcp.mjs`.
 - A signed **build provenance attestation** (Sigstore). Verify that the file came from this repo's workflow:
