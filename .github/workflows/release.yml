@@ -41,7 +41,7 @@ jobs:
           [ "$tag" = "$pkg" ] && [ "$tag" = "$srv" ] && [ "$tag" = "$srvpkg" ] || { echo "::error::Versions differ. Bump package.json and server.json (both version fields) to $tag."; exit 1; }
           [ "$name" = "$srvname" ] || { echo "::error::package.json mcpName ($name) must equal server.json name ($srvname)."; exit 1; }
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
