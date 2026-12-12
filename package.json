@@ -1,6 +1,6 @@
 {
   "name": "pr-alerts-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "MCP server for Cursor: turns a GitHub PR into an ordered frontend API flow, a DB call inventory, and Coralogix / Metabase alert queries.",
   "mcpName": "io.github.bajpayeeritik/pr-alerts-mcp",
   "type": "module",

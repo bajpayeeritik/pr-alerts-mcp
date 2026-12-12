@@ -27,7 +27,7 @@ const TRIGGERS = ["page-load", "mount", "effect", "event", "definition", "unknow
 const DB_OPS = ["read", "insert", "update", "delete", "upsert", "ddl", "unknown"] as const;
 
 export function createServer(config: Config, configSource: string | null): McpServer {
-  const server = new McpServer({ name: "pr-alerts", version: "0.1.0" }, { instructions: SERVER_INSTRUCTIONS });
+  const server = new McpServer({ name: "pr-alerts", version: "0.1.1" }, { instructions: SERVER_INSTRUCTIONS });
   const store = new StateStore(config.stateDir);
 
   const keyOf = (pr: string) => prKey(parsePrRef(pr, config.github.defaultRepo));

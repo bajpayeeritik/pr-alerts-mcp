@@ -33,7 +33,7 @@ Add this to **Cursor Settings → MCP → Add new MCP server** (`~/.cursor/mcp.j
 }
 ```
 
-Cursor starts it on your machine (Node 20+), and nothing is hosted. The npm package has **zero dependencies**: it is one bundled file, published by GitHub Actions with [npm provenance](https://docs.npmjs.com/generating-provenance-statements) (check the "Provenance" badge on its npm page). To pin a version, use `"pr-alerts-mcp@0.1.0"`. Then add the skill (below), so the agent knows the workflow and can set up Coralogix and Metabase.
+Cursor starts it on your machine (Node 20+), and nothing is hosted. The npm package has **zero dependencies**: it is one bundled file, published by GitHub Actions with [npm provenance](https://docs.npmjs.com/generating-provenance-statements) (check the "Provenance" badge on its npm page). To pin a version, use `"pr-alerts-mcp@0.1.1"`. Then add the skill (below), so the agent knows the workflow and can set up Coralogix and Metabase.
 
 If your network blocks the npm registry, use the release files instead.
 
