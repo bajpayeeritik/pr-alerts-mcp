@@ -1,0 +1,63 @@
+{
+  "github": {
+    "defaultRepo": "your-org/your-monorepo",
+    "maxFiles": 300,
+    "followImports": true
+  },
+  "paths": {
+    "frontend": ["web/**", "apps/dashboard/**"],
+    "backend": ["services/**", "api/**"]
+  },
+  "apiClients": ["apiClient", "httpService"],
+  "apiFunctions": ["request", "callApi"],
+  "services": [
+    {
+      "paths": ["services/orders/**"],
+      "apiPrefixes": ["/api/v2/orders", "/api/v2/refunds"],
+      "applicationName": "production",
+      "subsystemName": "orders-service",
+      "metabaseDatabaseId": 3
+    },
+    {
+      "paths": ["services/users/**"],
+      "apiPrefixes": ["/api/v2/users"],
+      "applicationName": "production",
+      "subsystemName": "users-service",
+      "metabaseDatabaseId": 2
+    }
+  ],
+  "coralogix": {
+    "source": "logs",
+    "fields": {
+      "method": "$d.http.method",
+      "path": "$d.http.path",
+      "route": "$d.http.route",
+      "status": "$d.http.status_code",
+      "latency": "$d.http.duration_ms",
+      "latencyUnit": "ms",
+      "message": "$d.message"
+    },
+    "errorSeverityFilter": "$m.severity == 'Error'",
+    "thresholds": {
+      "windowMinutes": 5,
+      "errorRatePct": 5,
+      "minRequests": 20,
+      "p95LatencyMs": 1500,
+      "errorLogCount": 5
+    },
+    "metrics": {
+      "histogram": "http_server_requests_seconds",
+      "methodLabel": "method",
+      "routeLabel": "uri",
+      "statusLabel": "status",
+      "unit": "s"
+    }
+  },
+  "metabase": {
+    "dialect": "postgres",
+    "schema": "public",
+    "baselineDays": 7,
+    "windowMinutes": 60,
+    "slowQueryMs": 300
+  }
+}

@@ -1,0 +1,8 @@
+node_modules/
+# build output: releases are built by GitHub Actions (see .github/workflows/release.yml)
+dist/
+out/
+*.log
+.env
+pr-alerts.config.json
+*.bak-*

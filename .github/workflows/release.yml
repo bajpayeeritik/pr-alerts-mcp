@@ -1,0 +1,57 @@
+name: Release
+
+# Push a tag like v0.1.0 to publish. The release is built here, from the tagged commit, by GitHub-hosted
+# runners. Nothing is uploaded from a developer machine.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write # create the release
+  id-token: write # sign the provenance attestation (Sigstore)
+  attestations: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run bundle
+      - run: node scripts/smoke.mjs dist/pr-alerts-mcp.mjs
+
+      - name: Package the Cursor skill
+        run: |
+          mkdir -p out
+          cp dist/pr-alerts-mcp.mjs out/
+          (cd skills && zip -r ../out/pr-alerts-skill.zip pr-alerts)
+          (cd out && sha256sum pr-alerts-mcp.mjs pr-alerts-skill.zip > SHA256SUMS)
+          cat out/SHA256SUMS
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            out/pr-alerts-mcp.mjs
+            out/pr-alerts-skill.zip
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" out/pr-alerts-mcp.mjs out/pr-alerts-skill.zip out/SHA256SUMS \
+            --title "pr-alerts $GITHUB_REF_NAME" \
+            --notes "Built by GitHub Actions from ${GITHUB_SHA}.
+
+          Verify before use:
+          - Checksums: compare with SHA256SUMS
+          - Provenance: \`gh attestation verify pr-alerts-mcp.mjs --repo ${GITHUB_REPOSITORY}\`
+
+          Install in Cursor: see README (Install)."
